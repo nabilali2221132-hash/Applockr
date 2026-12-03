@@ -2,12 +2,12 @@ package com.nabilali.applockr
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 
@@ -42,6 +42,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, 18)
         })
         root.addView(actionButton("تعيين / تغيير رمز PIN") { askForPin() })
+        root.addView(actionButton("تعيين / تغيير النمط") { setupPattern() })
         root.addView(actionButton("تفعيل خدمة قفل التطبيقات") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
@@ -122,6 +123,28 @@ class MainActivity : Activity() {
             .setNegativeButton("إلغاء", null).show()
     }
 
+    private fun setupPattern() {
+        val patternView = PatternLockView(this).apply { minimumHeight = 260 }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("ارسم نمطاً جديداً")
+            .setView(patternView)
+            .setPositiveButton("حفظ", null)
+            .setNegativeButton("إلغاء", null)
+            .create()
+        patternView.onPatternComplete = { sequence ->
+            if (sequence.size < 4) {
+                Toast.makeText(this, "ارسم نمطاً من 4 نقاط على الأقل", Toast.LENGTH_SHORT).show()
+                patternView.clearPattern()
+            } else {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(KEY_PATTERN, sequence.joinToString(",")).apply()
+                Toast.makeText(this, "تم حفظ النمط", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
     private fun showBiometricInfo() {
         Toast.makeText(this, "يمكن استخدام البصمة من شاشة القفل إذا كانت مسجلة ومدعومة في الجهاز.", Toast.LENGTH_LONG).show()
     }
@@ -130,5 +153,6 @@ class MainActivity : Activity() {
         const val PREFS = "applockr_settings"
         const val KEY_PROTECTED = "protected_packages"
         const val KEY_PIN = "pin"
+        const val KEY_PATTERN = "pattern"
     }
 }
