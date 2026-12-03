@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">قفل التطبيقات</string>
+    <string name="accessibility_description">تُستخدم هذه الخدمة لاكتشاف فتح التطبيقات التي اخترت حمايتها وعرض شاشة القفل.</string>
+</resources>
