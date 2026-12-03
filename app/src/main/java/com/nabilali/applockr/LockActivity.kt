@@ -27,16 +27,17 @@ class LockActivity : Activity() {
         showLockUi()
     }
 
+    @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        // Do not allow Back to dismiss the lock screen.
-        moveTaskToBack(false)
+        // Back must not dismiss or background the authentication screen.
+        Toast.makeText(this, "أكمل التحقق لفتح التطبيق", Toast.LENGTH_SHORT).show()
     }
 
     private fun showLockUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(32, 32, 32, 32)
+            setPadding(28, 24, 28, 24)
             setBackgroundColor(0xFF0F172A.toInt())
         }
         root.addView(TextView(this).apply {
@@ -46,12 +47,25 @@ class LockActivity : Activity() {
             gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
-            text = "أدخل رمز PIN للمتابعة"
+            text = "ارسم النمط أو أدخل رمز PIN للمتابعة"
             textSize = 16f
             setTextColor(0xFFCBD5E1.toInt())
             gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 22)
+            setPadding(0, 12, 0, 12)
         })
+
+        val patternView = PatternLockView(this).apply { minimumHeight = 210 }
+        patternView.onPatternComplete = { sequence ->
+            val saved = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+                .getString(MainActivity.KEY_PATTERN, null)
+            if (saved != null && sequence.joinToString(",") == saved) unlockTarget()
+            else {
+                patternView.clearPattern()
+                Toast.makeText(this, "النمط غير صحيح", Toast.LENGTH_SHORT).show()
+            }
+        }
+        root.addView(patternView, LinearLayout.LayoutParams(-1, 220))
+
         pinInput = EditText(this).apply {
             hint = "رمز PIN"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
@@ -60,11 +74,10 @@ class LockActivity : Activity() {
             setHintTextColor(0xFF94A3B8.toInt())
         }
         root.addView(pinInput, LinearLayout.LayoutParams(-1, -2))
-        val unlock = Button(this).apply {
-            text = "فتح"
+        root.addView(Button(this).apply {
+            text = "فتح باستخدام PIN"
             setOnClickListener { verifyPin() }
-        }
-        root.addView(unlock, LinearLayout.LayoutParams(-1, -2))
+        }, LinearLayout.LayoutParams(-1, -2))
         root.addView(Button(this).apply {
             text = "فتح بالبصمة"
             setOnClickListener { authenticateBiometric() }
@@ -73,10 +86,9 @@ class LockActivity : Activity() {
     }
 
     private fun verifyPin() {
-        val prefs = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
-        val saved = prefs.getString(MainActivity.KEY_PIN, null)
+        val saved = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).getString(MainActivity.KEY_PIN, null)
         if (saved == null) {
-            Toast.makeText(this, "عيّن رمز PIN أولاً من تطبيق قفل التطبيقات", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "عيّن رمز PIN أو نمطاً أولاً من التطبيق", Toast.LENGTH_LONG).show()
             return
         }
         if (pinInput.text.toString() == saved) unlockTarget()
