@@ -10,10 +10,12 @@ class AppLockAccessibilityService : AccessibilityService() {
         val packageName = event.packageName?.toString() ?: return
         if (packageName == this.packageName) return
 
+        // Leaving a protected app clears its pending lock, so opening it again always asks for authentication.
+        if (lockedPackage != null && packageName != lockedPackage) lockedPackage = null
+
         val prefs = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
         val protected = prefs.getStringSet(MainActivity.KEY_PROTECTED, emptySet()) ?: emptySet()
 
-        // Once authenticated, allow the current app until the foreground app changes.
         if (unlockedPackage != null) {
             if (packageName == unlockedPackage) return
             unlockedPackage = null
@@ -34,7 +36,7 @@ class AppLockAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onInterrupt() { lockedPackage = null }
+    override fun onInterrupt() { lockedPackage = null; unlockedPackage = null }
 
     companion object {
         @Volatile var unlockedPackage: String? = null
