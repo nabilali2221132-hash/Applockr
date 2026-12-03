@@ -1,0 +1,1 @@
+# AppLockr currently ships without code shrinking.\n
