@@ -1,0 +1,113 @@
+package com.nabilali.applockr
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.*
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import java.util.concurrent.Executor
+
+class LockActivity : Activity() {
+    private lateinit var targetPackage: String
+    private lateinit var pinInput: EditText
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        targetPackage = intent.getStringExtra(EXTRA_PACKAGE) ?: run { finish(); return }
+        showLockUi()
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        targetPackage = intent.getStringExtra(EXTRA_PACKAGE) ?: targetPackage
+        showLockUi()
+    }
+
+    override fun onBackPressed() {
+        // Do not allow Back to dismiss the lock screen.
+        moveTaskToBack(false)
+    }
+
+    private fun showLockUi() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(32, 32, 32, 32)
+            setBackgroundColor(0xFF0F172A.toInt())
+        }
+        root.addView(TextView(this).apply {
+            text = "التطبيق محمي"
+            textSize = 27f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+        })
+        root.addView(TextView(this).apply {
+            text = "أدخل رمز PIN للمتابعة"
+            textSize = 16f
+            setTextColor(0xFFCBD5E1.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, 12, 0, 22)
+        })
+        pinInput = EditText(this).apply {
+            hint = "رمز PIN"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF94A3B8.toInt())
+        }
+        root.addView(pinInput, LinearLayout.LayoutParams(-1, -2))
+        val unlock = Button(this).apply {
+            text = "فتح"
+            setOnClickListener { verifyPin() }
+        }
+        root.addView(unlock, LinearLayout.LayoutParams(-1, -2))
+        root.addView(Button(this).apply {
+            text = "فتح بالبصمة"
+            setOnClickListener { authenticateBiometric() }
+        }, LinearLayout.LayoutParams(-1, -2))
+        setContentView(root)
+    }
+
+    private fun verifyPin() {
+        val prefs = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+        val saved = prefs.getString(MainActivity.KEY_PIN, null)
+        if (saved == null) {
+            Toast.makeText(this, "عيّن رمز PIN أولاً من تطبيق قفل التطبيقات", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (pinInput.text.toString() == saved) unlockTarget()
+        else {
+            pinInput.setText("")
+            Toast.makeText(this, "رمز PIN غير صحيح", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun authenticateBiometric() {
+        val executor: Executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { unlockTarget() }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                Toast.makeText(this@LockActivity, errString, Toast.LENGTH_SHORT).show()
+            }
+        })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("التحقق من الهوية")
+            .setSubtitle("استخدم بصمة الإصبع لفتح التطبيق")
+            .setNegativeButtonText("استخدام PIN")
+            .build()
+        try { prompt.authenticate(info) }
+        catch (_: Exception) { Toast.makeText(this, "البصمة غير متاحة على هذا الجهاز", Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun unlockTarget() {
+        AppLockAccessibilityService.unlockedPackage = targetPackage
+        AppLockAccessibilityService.lockedPackage = null
+        finish()
+    }
+
+    companion object { const val EXTRA_PACKAGE = "protected_package" }
+}
