@@ -111,7 +111,9 @@ class LockActivity : Activity() {
             .setSubtitle("استخدم بصمة الإصبع لفتح التطبيق")
             .setNegativeButtonText("استخدام PIN")
             .build()
-        try {\n            BiometricPrompt::class.java.getMethod("authenticate", info.javaClass).invoke(prompt, info)\n        }
+        try {
+            BiometricPrompt::class.java.getMethod("authenticate", info.javaClass).invoke(prompt, info)
+        }
         catch (_: Exception) { Toast.makeText(this, "البصمة غير متاحة على هذا الجهاز", Toast.LENGTH_SHORT).show() }
     }
 
