@@ -111,7 +111,7 @@ class LockActivity : Activity() {
             .setSubtitle("استخدم بصمة الإصبع لفتح التطبيق")
             .setNegativeButtonText("استخدام PIN")
             .build()
-        try { prompt.authenticate(info, null) }
+        try { prompt.authenticate(info) }
         catch (_: Exception) { Toast.makeText(this, "البصمة غير متاحة على هذا الجهاز", Toast.LENGTH_SHORT).show() }
     }
 
