@@ -1,1 +1,1 @@
-Trigger Android APK workflow after biometric authentication fix.
+Trigger Android APK workflow after Maven mirror update.
