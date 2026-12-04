@@ -1,15 +1,15 @@
 package com.nabilali.applockr
 
-import android.app.Activity
 import android.os.Bundle
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.*
 import androidx.biometric.BiometricPrompt
+import androidx.fragment.app.FragmentActivity
 import androidx.core.content.ContextCompat
 import java.util.concurrent.Executor
 
-class LockActivity : Activity() {
+class LockActivity : FragmentActivity() {
     private lateinit var targetPackage: String
     private lateinit var pinInput: EditText
 
@@ -111,10 +111,7 @@ class LockActivity : Activity() {
             .setSubtitle("استخدم بصمة الإصبع لفتح التطبيق")
             .setNegativeButtonText("استخدام PIN")
             .build()
-        try {
-            BiometricPrompt::class.java.getMethod("authenticate", info.javaClass).invoke(prompt, info)
-        }
-        catch (_: Exception) { Toast.makeText(this, "البصمة غير متاحة على هذا الجهاز", Toast.LENGTH_SHORT).show() }
+        prompt.authenticate(info)
     }
 
     private fun unlockTarget() {
